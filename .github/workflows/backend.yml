@@ -48,6 +48,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -f database/001_foundation.sql
           psql "$DATABASE_URL" -f database/002_auth.sql
+          psql "$DATABASE_URL" -f database/003_operations.sql
       - name: Start backend and run authentication integration test
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/daallo_airline
@@ -58,3 +59,4 @@ jobs:
           node dist/main.js > /tmp/daallo-backend.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:3000/api/v1/health && break || sleep 1; done
           TEST_BASE_URL=http://127.0.0.1:3000/api/v1 npm run test:e2e
+          TEST_BASE_URL=http://127.0.0.1:3000/api/v1 npm run test:ops-e2e
