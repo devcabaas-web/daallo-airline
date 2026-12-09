@@ -5,8 +5,8 @@ The system is being implemented in the 12 phases from `SPECIFICATION.md`. A phas
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Architecture and technical planning | In progress — native Android foundation and specification are committed |
-| 2 | Database architecture and backend foundation | In progress — NestJS health API, PostgreSQL foundation migration, integrity constraints, and CI verification added; database execution still requires an authorized PostgreSQL instance |
-| 3 | Authentication and authorization | Not started |
+| 2 | Database architecture and backend foundation | Complete — NestJS health API, PostgreSQL foundation migration, integrity constraints, and CI database service verification passed |
+| 3 | Authentication and authorization | In progress — bcrypt passwords, JWT access tokens, rotated hashed refresh sessions, server-side JWT/role/permission guards, and integration tests added; CI verification pending |
 | 4 | Flight and aircraft management | Not started |
 | 5 | Reservation and seat management | Not started |
 | 6 | Payment and ticketing | Not started |

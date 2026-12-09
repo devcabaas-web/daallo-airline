@@ -5,6 +5,9 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET must be configured in production');
+  }
   const app = await NestFactory.create(AppModule);
   app.use(helmet());
   app.enableCors({ origin: false });
