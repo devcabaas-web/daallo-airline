@@ -11,6 +11,8 @@ import { Public } from './auth-public.decorator';
 import { AircraftController, FlightController } from './operations.controller';
 import { AircraftService } from './aircraft.service';
 import { FlightService } from './flight.service';
+import { ReservationController } from './reservation.controller';
+import { ReservationService } from './reservation.service';
 
 @Controller()
 class HealthController {
@@ -38,12 +40,13 @@ class HealthController {
       signOptions: { expiresIn: '15m' },
     }),
   ],
-  controllers: [HealthController, AuthController, AdminController, AircraftController, FlightController],
+  controllers: [HealthController, AuthController, AdminController, AircraftController, FlightController, ReservationController],
   providers: [
     DatabaseService,
     AuthService,
     AircraftService,
     FlightService,
+    ReservationService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
