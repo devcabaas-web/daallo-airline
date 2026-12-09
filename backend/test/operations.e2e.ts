@@ -20,8 +20,8 @@ test('authorized operations can manage aircraft and flights from PostgreSQL data
   const suffix = String(Date.now()).slice(-6);
   const email = `phase4-${suffix}@example.test`;
   const password = 'Phase4SecurePassword9';
-  const origin = `T${suffix.slice(0, 2)}`;
-  const destination = `D${suffix.slice(0, 2)}`;
+  const origin = 'TST';
+  const destination = 'DST';
   const registration = `DA-${suffix}`;
 
   try {
@@ -48,7 +48,7 @@ test('authorized operations can manage aircraft and flights from PostgreSQL data
       headers: auth,
       body: JSON.stringify({ flightNumber: `DA${suffix}`, originIata: origin, destinationIata: destination, aircraftId: aircraft.body.id, departureAt, arrivalAt }),
     });
-    assert.equal(flight.response.status, 201);
+    assert.equal(flight.response.status, 201, JSON.stringify(flight.body));
 
     const search = await request(`/flights?originIata=${origin}&destinationIata=${destination}`, { headers: auth });
     assert.equal(search.response.status, 200);
