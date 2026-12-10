@@ -20,8 +20,8 @@ test('reservations allocate seats atomically and cancellation releases them', as
   const suffix = String(Date.now()).slice(-6);
   const email = `phase5-${suffix}@example.test`;
   const password = 'Phase5SecurePassword9';
-  const origin = 'RSV';
-  const destination = 'DST';
+  const origin = `R${suffix.slice(-2)}`;
+  const destination = `S${suffix.slice(-2)}`;
 
   try {
     await pool.query(`INSERT INTO airports (iata_code, name, city, country_code) VALUES ($1, 'Reservation Origin', 'Reservation City', 'RS'), ($2, 'Reservation Destination', 'Destination City', 'RS')`, [origin, destination]);
