@@ -10,7 +10,7 @@ The system is being implemented in the 12 phases from `SPECIFICATION.md`. A phas
 | 4 | Flight and aircraft management | Complete — PostgreSQL-backed aircraft CRUD, flight scheduling/search/status APIs, operational role permissions, and end-to-end database integration tests passed |
 | 5 | Reservation and seat management | Complete — backend-managed seat inventory and fares, atomic reservation transactions, passenger records, unique seat allocation, rollback protection, ownership checks, cancellation, and PostgreSQL integration tests passed |
 | 6 | Payment and ticketing | Complete — idempotent payment intents, signed provider webhook verification, captured-payment reservation confirmation, duplicate event protection, ticket issuance, and PostgreSQL integration tests passed |
-| 7 | Android passenger application | In progress — foundation only |
+| 7 | Android passenger application | Complete — branded native Compose app with server JWT login, verified flight search, backend seat availability, reservation creation, payment-intent creation, and ticket refresh flow; APK build passed |
 | 8 | Booking website | Not started |
 | 9 | Enterprise admin dashboard | Not started |
 | 10 | Notifications and customer services | Not started |
