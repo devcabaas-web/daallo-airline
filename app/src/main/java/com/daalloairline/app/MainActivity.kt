@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,9 +54,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val Navy = Color(0xFF071B33)
 private val RoyalBlue = Color(0xFF174B78)
@@ -72,21 +75,29 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun DaalloAirlineApp() {
+    var accessToken by remember { mutableStateOf<String?>(null) }
+    val apiClient = remember(BuildConfig.API_BASE_URL, accessToken) {
+        BuildConfig.API_BASE_URL.takeIf { it.isNotBlank() }?.let { DaalloApiClient(it) { accessToken } }
+    }
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = LightBackground) {
-            FlightSearchScreen()
+            FlightSearchScreen(apiClient, accessToken != null) { accessToken = it }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FlightSearchScreen() {
+private fun FlightSearchScreen(apiClient: DaalloApiClient?, signedIn: Boolean, onAccessToken: (String?) -> Unit) {
     var origin by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
     var departureDate by remember { mutableStateOf("") }
     var passengers by remember { mutableStateOf("1") }
     var message by remember { mutableStateOf<String?>(null) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var flights by remember { mutableStateOf<List<FlightResult>>(emptyList()) }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -113,6 +124,34 @@ private fun FlightSearchScreen() {
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             HeroCard()
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (signedIn) "Signed in to DAALLO AIRLINE" else "Passenger account", color = Ink, fontWeight = FontWeight.Bold)
+                    if (!signedIn) {
+                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                        Button(
+                            onClick = {
+                                if (apiClient == null) message = "Set DAALLO_API_BASE_URL to connect the app to the airline backend."
+                                else scope.launch {
+                                    runCatching { apiClient.login(email.trim(), password) }
+                                        .onSuccess { onAccessToken(it.accessToken); message = "Signed in as ${it.user?.displayName ?: email}." }
+                                        .onFailure { message = "Sign-in failed: ${it.message ?: "backend request error"}" }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                        ) { Text("Sign in") }
+                    } else {
+                        OutlinedButton(onClick = { onAccessToken(null); message = "Signed out." }, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+                    }
+                }
+            }
 
             Text("Find your flight", style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
             Text(
@@ -160,10 +199,16 @@ private fun FlightSearchScreen() {
                     )
                     Button(
                         onClick = {
-                            message = if (BuildConfig.API_BASE_URL.isBlank()) {
-                                "The airline API is not configured yet. Add DAALLO_API_BASE_URL to connect verified flight data."
+                            if (apiClient == null) {
+                                message = "Set DAALLO_API_BASE_URL to connect the app to the airline backend."
+                            } else if (!signedIn) {
+                                message = "Sign in before searching verified airline availability."
                             } else {
-                                "Search request is ready for the authorized airline API."
+                                scope.launch {
+                                    runCatching { apiClient.search(origin, destination) }
+                                        .onSuccess { flights = it; message = "${it.size} verified flight result(s) received." }
+                                        .onFailure { message = "Flight search failed: ${it.message ?: "backend request error"}" }
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -173,6 +218,20 @@ private fun FlightSearchScreen() {
                         Icon(Icons.Default.Search, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("Search verified flights", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            flights.forEach { flight ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(flight.flightNumber, color = Ink, fontWeight = FontWeight.Bold)
+                        Text("${flight.originIata} → ${flight.destinationIata}", color = RoyalBlue, fontWeight = FontWeight.SemiBold)
+                        Text("${flight.departureAt} · ${flight.status}", color = Color(0xFF526273), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
