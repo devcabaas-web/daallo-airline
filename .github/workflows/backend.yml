@@ -50,10 +50,12 @@ jobs:
           psql "$DATABASE_URL" -f database/002_auth.sql
           psql "$DATABASE_URL" -f database/003_operations.sql
           psql "$DATABASE_URL" -f database/004_reservations.sql
+          psql "$DATABASE_URL" -f database/005_payments.sql
       - name: Start backend and run authentication integration test
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/daallo_airline
           JWT_SECRET: ci-only-phase3-secret-that-is-long-enough
+          PAYMENT_WEBHOOK_SECRET: ci-only-phase6-webhook-secret
           NODE_ENV: test
           PORT: 3000
         run: |
@@ -63,3 +65,4 @@ jobs:
           TEST_BASE_URL=http://127.0.0.1:3000/api/v1 npm run test:e2e
           TEST_BASE_URL=http://127.0.0.1:3000/api/v1 npm run test:ops-e2e
           TEST_BASE_URL=http://127.0.0.1:3000/api/v1 npm run test:reservation-e2e
+          TEST_BASE_URL=http://127.0.0.1:3000/api/v1 npm run test:payment-e2e
