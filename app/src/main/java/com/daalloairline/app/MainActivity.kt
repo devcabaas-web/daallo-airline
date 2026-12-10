@@ -97,6 +97,12 @@ private fun FlightSearchScreen(apiClient: DaalloApiClient?, signedIn: Boolean, o
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var flights by remember { mutableStateOf<List<FlightResult>>(emptyList()) }
+    var availableSeats by remember { mutableStateOf<List<AvailableSeat>>(emptyList()) }
+    var selectedFlight by remember { mutableStateOf<FlightResult?>(null) }
+    var givenName by remember { mutableStateOf("") }
+    var familyName by remember { mutableStateOf("") }
+    var reservation by remember { mutableStateOf<ReservationResult?>(null) }
+    var paymentIntent by remember { mutableStateOf<PaymentIntentResult?>(null) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -232,6 +238,66 @@ private fun FlightSearchScreen(apiClient: DaalloApiClient?, signedIn: Boolean, o
                         Text(flight.flightNumber, color = Ink, fontWeight = FontWeight.Bold)
                         Text("${flight.originIata} → ${flight.destinationIata}", color = RoyalBlue, fontWeight = FontWeight.SemiBold)
                         Text("${flight.departureAt} · ${flight.status}", color = Color(0xFF526273), style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(
+                            onClick = {
+                                selectedFlight = flight
+                                scope.launch {
+                                    runCatching { apiClient?.seats(flight.id) ?: emptyList() }
+                                        .onSuccess { availableSeats = it; message = "${it.size} seats returned by the airline backend." }
+                                        .onFailure { message = "Seat lookup failed: ${it.message ?: "backend request error"}" }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("View available seats") }
+                        if (selectedFlight?.id == flight.id) {
+                            OutlinedTextField(givenName, { givenName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Passenger first name") }, singleLine = true)
+                            OutlinedTextField(familyName, { familyName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Passenger family name") }, singleLine = true)
+                            availableSeats.forEach { seat ->
+                                Button(
+                                    onClick = {
+                                        if (givenName.isBlank() || familyName.isBlank()) {
+                                            message = "Enter the passenger name before selecting a seat."
+                                        } else {
+                                            scope.launch {
+                                                runCatching {
+                                                    apiClient?.reserve(CreateReservationRequest(flight.id, seat.cabinClass, listOf(ReservationPassenger(givenName.trim(), familyName.trim())), listOf(seat.seatNumber)))
+                                                }.onSuccess { reservation = it; message = "Reservation ${it?.bookingReference ?: "created"} is pending payment." }
+                                                    .onFailure { message = "Reservation failed: ${it.message ?: "backend request error"}" }
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                                ) { Text("Reserve seat ${seat.seatNumber}") }
+                            }
+                        }
+                        reservation?.let { currentReservation ->
+                            if (currentReservation.status == "pending") {
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            runCatching { apiClient?.paymentIntent(currentReservation.id, "android-${currentReservation.id}") }
+                                                .onSuccess { paymentIntent = it; message = "Payment intent ${it?.status ?: "pending"}; complete payment with the configured provider." }
+                                                .onFailure { message = "Payment intent failed: ${it.message ?: "backend request error"}" }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Create payment intent") }
+                            }
+                            paymentIntent?.let { intent ->
+                                Text("Payment ${intent.status}: ${intent.amount} ${intent.currency}", color = Ink)
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            runCatching { apiClient?.tickets(currentReservation.id) }
+                                                .onSuccess { message = "${it?.size ?: 0} issued ticket(s) found. A ticket appears only after provider capture." }
+                                                .onFailure { message = "Ticket lookup failed: ${it.message ?: "backend request error"}" }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Refresh tickets") }
+                            }
+                        }
                     }
                 }
             }

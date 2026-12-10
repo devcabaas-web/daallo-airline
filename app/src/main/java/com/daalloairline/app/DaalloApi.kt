@@ -51,6 +51,9 @@ data class ReservationResult(
 )
 
 @Serializable
+data class AvailableSeat(val seatNumber: String, val cabinClass: String)
+
+@Serializable
 data class PaymentIntentRequest(val provider: String)
 
 @Serializable
@@ -73,6 +76,9 @@ interface DaalloApi {
 
     @GET("flights")
     suspend fun searchFlights(@Query("originIata") origin: String, @Query("destinationIata") destination: String): List<FlightResult>
+
+    @GET("flights/{flightId}/seats")
+    suspend fun availableSeats(@retrofit2.http.Path("flightId") flightId: String): List<AvailableSeat>
 
     @POST("reservations")
     suspend fun createReservation(@Body request: CreateReservationRequest): ReservationResult
@@ -101,6 +107,7 @@ class DaalloApiClient(private val baseUrl: String, private val tokenProvider: ()
     suspend fun register(email: String, password: String, displayName: String) = api.register(AuthRequest(email, password, displayName))
     suspend fun login(email: String, password: String) = api.login(AuthRequest(email, password))
     suspend fun search(origin: String, destination: String) = api.searchFlights(origin, destination)
+    suspend fun seats(flightId: String) = api.availableSeats(flightId)
     suspend fun reserve(request: CreateReservationRequest) = api.createReservation(request)
     suspend fun paymentIntent(reservationId: String, idempotencyKey: String) = api.createPaymentIntent(reservationId, idempotencyKey, PaymentIntentRequest("external-provider"))
     suspend fun tickets(reservationId: String) = api.tickets(reservationId)
