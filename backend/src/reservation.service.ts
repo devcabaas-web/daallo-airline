@@ -83,7 +83,7 @@ export class ReservationService {
       const reference = `DA${randomBytes(5).toString('hex').toUpperCase()}`;
       const reservationResult = await client.query<{ id: string; booking_reference: string; amount: string; currency: string }>(
         `INSERT INTO reservations (booking_reference, user_id, flight_id, status, currency, total_amount)
-         VALUES ($1, $2, $3, 'pending', $4, $5 * $6)
+         VALUES ($1, $2, $3, 'pending', $4, $5::numeric * $6::integer)
          RETURNING id, booking_reference, total_amount AS amount, currency`,
         [reference, user.id, dto.flightId, fare.currency, fare.amount, dto.passengers.length],
       );
