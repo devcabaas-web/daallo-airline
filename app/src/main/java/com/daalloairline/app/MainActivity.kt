@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -199,12 +202,22 @@ private fun HeroCard() {
         modifier = Modifier
             .fillMaxWidth()
             .background(Navy, RoundedCornerShape(24.dp))
-            .padding(22.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("TRAVEL WITH CONFIDENCE", color = Champagne, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text("Your journey starts here.", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("A secure passenger experience for authorized DAALLO AIRLINE services.", color = Color(0xFFD6E1ED), style = MaterialTheme.typography.bodyMedium)
+        Column {
+            Image(
+                painter = painterResource(id = R.drawable.daallo_airline_brand),
+                contentDescription = "DAALLO AIRLINE aircraft and company branding",
+                modifier = Modifier.fillMaxWidth(),
+                contentScale = ContentScale.FillWidth
+            )
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("TRAVEL WITH CONFIDENCE", color = Champagne, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("Your journey starts here.", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("A secure passenger experience for authorized DAALLO AIRLINE services.", color = Color(0xFFD6E1ED), style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
